@@ -384,16 +384,4 @@ references:
   year: '2026'
   doi: 10.32614/CRAN.package.rstudioapi
   version: '>= 0.5'
-- type: software
-  title: covr
-  abstract: 'covr: Test Coverage for Packages'
-  notes: Suggests
-  url: https://covr.r-lib.org
-  repository: https://CRAN.R-project.org/package=covr
-  authors:
-  - family-names: Hester
-    given-names: Jim
-    email: james.f.hester@gmail.com
-  year: '2026'
-  doi: 10.32614/CRAN.package.covr
 
