@@ -1,6 +1,6 @@
 # Changelog
 
-## netrankr (development version)
+## netrankr 2.1.0
 
 ### Performance
 
