@@ -8,7 +8,7 @@ message: 'To cite package "netrankr" in publications use:'
 type: software
 license: MIT
 title: 'netrankr: Analyzing Partial Rankings in Networks'
-version: 2.0.0
+version: 2.1.0
 identifiers:
 - type: doi
   value: 10.32614/CRAN.package.netrankr

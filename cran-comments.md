@@ -1,7 +1,7 @@
-# Update from 1.2.4 to 2.0.0
+# Update from 2.0.0 to 2.1.0
 
-Major release fixing a large number of bugs found in a code review. Several fixes change
-numerical results, see NEWS.md.
+Minor release with faster algorithms for several functions and internal refactoring.
+Results are unchanged, see NEWS.md.
 
 ## Test environments
 * macOS (aarch64), R 4.5.3 (local)
@@ -12,11 +12,9 @@ numerical results, see NEWS.md.
 
 0 errors | 0 warnings | 0 notes
 
-(apart from the version/maintainer information of the incoming feasibility check)
-
 ## Reverse dependencies
 
-We checked 2 reverse dependencies (parsec, tidygraph), comparing R CMD check results across
+We checked 3 reverse dependencies (cograph, parsec, tidygraph), comparing R CMD check results across
 CRAN and dev versions of this package.
 
 * We saw 0 new problems
