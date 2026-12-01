@@ -38,15 +38,7 @@
 #' @export
 swan_closeness <- function(g) {
   check_swan_graph(g)
-  n <- igraph::vcount(g)
-  swancc <- rep(0, n)
-  ccb <- inverse_distances(g)
-  tot <- sum(ccb)
-  for (i in seq_len(n)) {
-    tot2 <- sum(inverse_distances(igraph::delete_vertices(g, i)))
-    swancc[i] <- tot2 - (tot - sum(ccb[i, ]) - sum(ccb[, i]))
-  }
-  return(swancc)
+  removal_change(g, inverse_distances)
 }
 
 #' @name swan_combinatory
@@ -234,15 +226,7 @@ swan_connectivity <- function(g) {
 #' @export
 swan_efficiency <- function(g) {
   check_swan_graph(g)
-  n <- igraph::vcount(g)
-  fin <- rep(0, n)
-  dt <- igraph::distances(g)
-  tot <- sum(dt)
-  for (i in seq_len(n)) {
-    tot2 <- sum(igraph::distances(igraph::delete_vertices(g, i)))
-    fin[i] <- tot2 - (tot - sum(dt[i, ]) - sum(dt[, i]))
-  }
-  return(fin)
+  removal_change(g, igraph::distances)
 }
 
 # helpers ----------------------------------------------------------------------
@@ -251,6 +235,16 @@ check_swan_graph <- function(g) {
   if (!igraph::is_igraph(g)) {
     stop("g must be an igraph object", call. = FALSE)
   }
+}
+
+# change in the sum of the pairwise values `pair_values(g)` among the remaining vertices
+# when each vertex is removed
+removal_change <- function(g, pair_values) {
+  M <- pair_values(g)
+  tot <- sum(M)
+  vapply(seq_len(igraph::vcount(g)), function(i) {
+    sum(pair_values(igraph::delete_vertices(g, i))) - (tot - sum(M[i, ]) - sum(M[, i]))
+  }, numeric(1))
 }
 
 # number of ordered pairs of distinct vertices that are connected by a path

@@ -17,8 +17,11 @@ rank_intervals <- function(P) {
     P <- check_partial_order(P)
 
     n <- nrow(P)
-    max_rank_all <- n - Matrix::rowSums((P - Matrix::t(P)) == 1) - Matrix::rowSums(P == 1 & Matrix::t(P) == 1) # CAUTION!!!!
-    min_rank_all <- Matrix::colSums((P - Matrix::t(P)) == 1) + 1
+    tP <- Matrix::t(P)
+    strict <- (P - tP) == 1 # u is strictly dominated by v
+    # u can rank no higher than n minus the nodes above it and the nodes equivalent to it
+    max_rank_all <- n - Matrix::rowSums(strict) - Matrix::rowSums(P == 1 & tP == 1)
+    min_rank_all <- Matrix::colSums(strict) + 1
 
     if (is.null(rownames(P))) {
         names <- paste0("V", seq_len(nrow(P)))
