@@ -312,18 +312,7 @@ log_forest_fct <- function(g, lfparam) {
 
 depend_netflow_fct <- function(g, netflowmode) {
     n <- igraph::vcount(g)
-    # maximum flows are symmetric in undirected graphs, so each pair is computed once
-    pair_flows <- function(g) {
-        m <- igraph::vcount(g)
-        flow <- matrix(0, m, m)
-        for (s in seq_len(m - 1)) {
-            for (t in (s + 1):m) {
-                flow[s, t] <- flow[t, s] <- igraph::max_flow(g, s, t)$value
-            }
-        }
-        flow
-    }
-    mflow <- if (n > 1) pair_flows(g) else matrix(0, n, n)
+    mflow <- pair_flows(g)
     if (netflowmode == "norm") {
         maxoflo <- vapply(seq_len(n), function(i) sum(mflow[-i, -i]), numeric(1))
     }
@@ -331,7 +320,7 @@ depend_netflow_fct <- function(g, netflowmode) {
     for (i in seq_len(n)) {
         others <- seq_len(n)[-i]
         mflow_i <- mflow[others, others, drop = FALSE]
-        flow_i <- if (n > 2) pair_flows(igraph::delete_vertices(g, i)) else matrix(0, n - 1, n - 1)
+        flow_i <- pair_flows(igraph::delete_vertices(g, i))
         loss <- mflow_i - flow_i
         if (netflowmode == "frac") {
             loss <- loss / mflow_i
@@ -343,6 +332,39 @@ depend_netflow_fct <- function(g, netflowmode) {
         flow_smat <- flow_smat / maxoflo * 2
     }
     return(flow_smat)
+}
+
+# maximum flows between all pairs of an undirected graph from n - 1 max flow computations,
+# using the equivalent flow tree of Gusfield (1990): the max flow between u and v is the
+# smallest capacity on the tree path between them.
+pair_flows <- function(g) {
+    n <- igraph::vcount(g)
+    flow <- matrix(0, n, n)
+    if (n < 2) {
+        return(flow)
+    }
+    parent <- rep(1L, n)
+    capacity <- numeric(n)
+    for (s in 2:n) {
+        mf <- igraph::max_flow(g, s, parent[s])
+        capacity[s] <- mf$value
+        if (s < n) {
+            later <- (s + 1):n
+            source_side <- later %in% as.vector(mf$partition1)
+            parent[later[source_side & parent[later] == parent[s]]] <- s
+        }
+    }
+    # joining the tree edges by decreasing capacity, each edge is the path minimum for
+    # all pairs it connects for the first time
+    comp <- seq_len(n)
+    for (s in order(capacity[-1], decreasing = TRUE) + 1L) {
+        a <- which(comp == comp[s])
+        b <- which(comp == comp[parent[s]])
+        flow[a, b] <- capacity[s]
+        flow[b, a] <- capacity[s]
+        comp[b] <- comp[s]
+    }
+    flow
 }
 
 depend_exp_fct <- function(g) {

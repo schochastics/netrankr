@@ -114,10 +114,9 @@ swan_combinatory <- function(g, k) {
   fin[, 1] <- seq_len(n) / n
 
   # connectivity loss when removing the vertices in `ord` one after another
+  adj <- lapply(igraph::as_adj_list(g), function(x) as.integer(x) - 1L)
   loss_sequence <- function(ord) {
-    vapply(seq_len(n), function(i) {
-      tot - connected_pairs(igraph::delete_vertices(g, ord[seq_len(i)]))
-    }, numeric(1))
+    connectivityLoss(adj, as.integer(ord) - 1L, tot)
   }
   # static attacks: highest betweenness/degree first (ties: highest index first)
   fin[, 2] <- loss_sequence(rev(order(igraph::betweenness(g))))

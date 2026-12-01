@@ -1,56 +1,40 @@
 #include <RcppArmadillo.h>
 
 using namespace Rcpp;
-using namespace arma;
 
 // [[Rcpp::depends(RcppArmadillo)]]
+
+// dom(i, j) = 1 if row i is dominated by row j, i.e. c * B(i, k) <= c * B(j, k) for all
+// compared columns k (c = -1 for costs). Without `map`, the columns i and j are skipped;
+// with `map`, the rows are sorted decreasingly first and all columns are compared.
 // [[Rcpp::export(rng = false)]]
 arma::imat matdom(arma::mat B, bool map, bool benefit) {
-  // arma::mat B = as<arma::mat>(A);
-  int n=B.n_rows;
-  if(!map && B.n_cols != B.n_rows){
+  arma::uword n = B.n_rows;
+  arma::uword m = B.n_cols;
+  if (!map && m != n) {
     Rcpp::stop("A must be a square matrix if map = FALSE");
   }
-  // int m=B.n_cols;
-  bool status;
-  arma::mat Asort(n,n,fill::zeros);
-  arma::imat dom(n,n,fill::zeros);
-  arma::rowvec tmpi(n);
-  arma::rowvec tmpj(n);
-  arma::rowvec check(n); 
-  if(map){
-    Asort=arma::sort(B,"descend",1);
+  if (map) {
+    B = arma::sort(B, "descend", 1);
   }
-  int c=1;
-  if(!benefit){
-     c=-1;
+  if (!benefit) {
+    B *= -1;
   }
-  for(int i = 0; i < n; ++i) {
-    for(int j = 0; j < n; ++j) {
-      if(i!=j){
-        if(!map){
-          tmpi=c*B.row(i);
-          tmpj=c*B.row(j);
-          tmpi[i]=c;
-          tmpi[j]=c;
-          tmpj[i]=c;
-          tmpj[j]=c;
-          check=tmpi-tmpj;
-          status = arma::all(check<=0);
-          if(status){
-            dom(i,j)=1;
-          }
-        } else{
-          tmpi=c*Asort.row(i);
-          tmpj=c*Asort.row(j);
-          check=tmpi-tmpj;
-          status = arma::all(check<=0);
-          if(status){
-            dom(i,j)=1;
-          }
-        }
-
+  arma::imat dom(n, n, arma::fill::zeros);
+  for (arma::uword i = 0; i < n; ++i) {
+    Rcpp::checkUserInterrupt();
+    for (arma::uword j = 0; j < n; ++j) {
+      if (i == j) {
+        continue;
       }
+      bool dominated = true;
+      for (arma::uword k = 0; k < m && dominated; ++k) {
+        if (!map && (k == i || k == j)) {
+          continue;
+        }
+        dominated = B(i, k) <= B(j, k);
+      }
+      dom(i, j) = dominated;
     }
   }
   return dom;

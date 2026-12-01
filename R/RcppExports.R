@@ -13,6 +13,10 @@ checkPairs <- function(x, y) {
     .Call(`_netrankr_checkPairs`, x, y)
 }
 
+connectivityLoss <- function(adj, ord, tot) {
+    .Call(`_netrankr_connectivityLoss`, adj, ord, tot)
+}
+
 dependCurFlow <- function(Tmat, el, m, n) {
     .Call(`_netrankr_dependCurFlow`, Tmat, el, m, n)
 }
