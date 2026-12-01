@@ -2,6 +2,8 @@
 
 ## netrankr 2.0.0
 
+CRAN release: 2026-09-30
+
 This release fixes a large number of bugs found in a full code review.
 Several of them change numerical results for code that ran without
 errors before, hence the major version.
