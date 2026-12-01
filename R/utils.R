@@ -54,10 +54,7 @@ print.netrankr_full <- function(x, ...) {
 plot.netrankr_full <- function(x, icols = NULL,
                                bcol = "grey66", ecol = "black", ...) {
     if (is.null(icols)) {
-        icols <- c(
-            "#4B0055", "#45256B", "#30437F", "#005F8E", "#007896", "#009097",
-            "#00A691", "#00B983", "#3AC96D", "#8BD650", "#C8DF32", "#FDE333"
-        )
+        icols <- default_icols
     }
     op <- par(no.readonly = TRUE)
     on.exit(par(op))
@@ -98,17 +95,12 @@ plot.netrankr_full <- function(x, icols = NULL,
     arrows(x0 = mid[idx], y0 = sd_min[idx], x1 = mid[idx], y1 = sd_max[idx], code = 3, angle = 90, length = 0.1, col = ecol)
 
 
-    breaks <- seq(0, 1, length.out = length(icols) + 2)
-    ix <- 1:2
-    iy <- breaks
-    nBreaks <- length(breaks)
-    midpoints <- (breaks[1:(nBreaks - 1)] + breaks[2:nBreaks]) / 2
-    iz <- matrix(midpoints, nrow = 1, ncol = length(midpoints))
+    key <- color_key(icols)
 
     par(mar = c(1, 2, 1, 3)) # bltr
-    image(ix, iy, iz,
+    image(1:2, key$breaks, key$z,
         axes = FALSE, xlab = "",
-        ylab = "", col = c("white", icols), breaks = breaks
+        ylab = "", col = c("white", icols), breaks = key$breaks
     )
     axis(4)
     box()
@@ -246,10 +238,7 @@ plot.netrankr_mcmc <- function(x, icols = NULL, bcol = "grey66", ...) {
     on.exit(par(op))
 
     if (is.null(icols)) {
-        icols <- c(
-            "#4B0055", "#45256B", "#30437F", "#005F8E", "#007896", "#009097",
-            "#00A691", "#00B983", "#3AC96D", "#8BD650", "#C8DF32", "#FDE333"
-        )
+        icols <- default_icols
     }
 
     layout.matrix <- matrix(c(1, 2, 3, 0), nrow = 2, ncol = 2, byrow = TRUE)
@@ -273,19 +262,27 @@ plot.netrankr_mcmc <- function(x, icols = NULL, bcol = "grey66", ...) {
         col = bcol, ylim = c(0, ncol(rk_rl))
     )
 
-    breaks <- seq(0, 1, length.out = length(icols) + 2)
-    ix <- 1:2
-    iy <- breaks
-    nBreaks <- length(breaks)
-    midpoints <- (breaks[1:(nBreaks - 1)] + breaks[2:nBreaks]) / 2
-    iz <- matrix(midpoints, nrow = 1, ncol = length(midpoints))
+    key <- color_key(icols)
 
     par(mar = c(2, 1, 2, 1)) # bltr
-    image(iy, ix, t(iz),
+    image(key$breaks, 1:2, t(key$z),
         yaxt = "n", xlab = "",
-        ylab = "", col = c("white", icols), breaks = breaks, useRaster = TRUE
+        ylab = "", col = c("white", icols), breaks = key$breaks, useRaster = TRUE
     )
 
     invisible(NULL)
 }
 
+
+# default palette of the probability plots
+default_icols <- c(
+    "#4B0055", "#45256B", "#30437F", "#005F8E", "#007896", "#009097",
+    "#00A691", "#00B983", "#3AC96D", "#8BD650", "#C8DF32", "#FDE333"
+)
+
+# breaks and values of the colour key drawn next to the probability plots
+color_key <- function(icols) {
+    breaks <- seq(0, 1, length.out = length(icols) + 2)
+    midpoints <- (breaks[-1] + breaks[-length(breaks)]) / 2
+    list(breaks = breaks, z = matrix(midpoints, nrow = 1))
+}

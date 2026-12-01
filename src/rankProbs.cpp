@@ -84,7 +84,7 @@ void ComputeRankProb(int v,int h, NumericMatrix &rp,
   
 }
 
-void ComputeMutualRankProb(int v,int h, int &nElem,
+void ComputeMutualRankProb(int v, int &nElem,
                            NumericMatrix &mrp,
                            std::vector<std::vector<int> > &ImSucc,
                            std::vector<std::vector<int> > &ideals,
@@ -108,7 +108,7 @@ void ComputeMutualRankProb(int v,int h, int &nElem,
     }
     if((vPrime!=0) && (visited[vPrime]==0)){
       visitedElem[x]=1;
-      ComputeMutualRankProb(vPrime,h+1,nElem,mrp,ImSucc,ideals,visited,visitedElem,lei,lef,e);
+      ComputeMutualRankProb(vPrime,nElem,mrp,ImSucc,ideals,visited,visitedElem,lei,lef,e);
       visitedElem[x]=0;
     }
   }
@@ -151,7 +151,7 @@ Rcpp::List rankprobs(std::vector<std::vector<int> > ImPred,
   /*mutual rank probabilities*/
   std::fill(visited.begin(), visited.end(), 0);
   NumericMatrix mrp(nElem,nElem);
-  ComputeMutualRankProb(nElem,1,nElem,mrp,ImSucc,ideals,visited,visitedElem,lei,lef,e);
+  ComputeMutualRankProb(nElem,nElem,mrp,ImSucc,ideals,visited,visitedElem,lei,lef,e);
   return Rcpp::List::create(Rcpp::Named("linext") = e, 
                             Rcpp::Named("rp")=rp,
                             Rcpp::Named("mrp")=mrp);

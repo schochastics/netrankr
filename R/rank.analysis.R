@@ -53,140 +53,107 @@
 #' @export
 exact_rank_prob <- function(P, only.results = TRUE, verbose = FALSE, force = FALSE) {
     P <- check_partial_order(P)
-    # convert to dense matrix-----------------------------------------
-    # exact_rank_prob only works with small matrices. Hence, we can safely convert
-    # to a dense matrix
+    # exact_rank_prob only works with small matrices, so a dense matrix is fine
     P <- as.matrix(P)
-    # Check for names ------------------------------------------------
     if (is.null(rownames(P)) && is.null(colnames(P))) {
         rownames(P) <- colnames(P) <- paste0("V", seq_len(nrow(P)))
     }
-    P_full <- P
+    node_names <- rownames(P)
+    n_full <- nrow(P)
     # Equivalence classes ------------------------------------------------
     reduced <- collapse_mse(P)
-    P <- reduced$P
     MSE <- reduced$mse
-    # number of Elements
-    nElem <- nrow(P)
 
     # check for linear order ---------------------------------------------
-    comp_pairs <- comparable_pairs(P)
+    comp_pairs <- comparable_pairs(reduced$P)
     if (comp_pairs == 1) {
         warning("P is already a ranking.\nExpected Ranks correspond to the only possible ranking.")
-        expected_full <- rank(colSums(P_full), ties.method = "max")
-        rank.spread_full <- rep(0, nrow(P_full))
-        mrp_full <- P_full
-        mrp_full[mrp_full == t(mrp_full)] <- 0
-        rp_full <- matrix(0, nrow(P_full), nrow(P_full))
-        for (i in seq_len(nrow(P_full))) {
-            rp_full[i, expected_full[i]] <- 1
-        }
-        # add names
-        rownames(rp_full) <- rownames(mrp_full) <- colnames(mrp_full) <- rownames(P_full)
-        names(expected_full) <- names(rank.spread_full) <- rownames(P_full)
-        colnames(rp_full) <- seq_len(ncol(rp_full))
-        res <- list(
-            lin.ext = 1,
-            mse = MSE,
-            rank.prob = rp_full,
-            relative.rank = mrp_full,
-            expected.rank = expected_full,
-            rank.spread = rank.spread_full,
-            topo.order = NULL,
-            tree = NULL,
-            lattice = NULL,
-            ideals = NULL
-        )
-        class(res) <- "netrankr_full"
-        return(res)
+        expected <- rank(colSums(P), ties.method = "max")
+        rank_prob <- matrix(0, n_full, n_full)
+        rank_prob[cbind(seq_len(n_full), expected)] <- 1
+        relative <- P
+        relative[relative == t(relative)] <- 0
+        return(new_netrankr_full(
+            lin.ext = 1, mse = MSE, rank.prob = rank_prob, relative.rank = relative,
+            expected.rank = expected, rank.spread = rep(0, n_full), node_names = node_names
+        ))
     }
 
+    P <- reduced$P
+    nElem <- nrow(P)
     # sanity check if applicable ------------------------------------------------
-    if (nrow(P) > 40 && comp_pairs < 0.4 && !force) {
+    if (nElem > 40 && comp_pairs < 0.4 && !force) {
         stop("Input data too big. Use approximations or set `force=TRUE` if you know what you are doing")
     }
     # Prepare Data structures---------------------
     topo.order <- as.vector(igraph::topo_sort(igraph::graph_from_adjacency_matrix(P, "directed")))
-
     P <- P[topo.order, topo.order]
-    ImPred <- igraph::as_adj_list(igraph::graph_from_adjacency_matrix(P, "directed"), "in")
-    ImPred <- lapply(ImPred, function(x) as.vector(x) - 1)
+    # (0-based) predecessors and successors of each element
+    ImPred <- lapply(seq_len(nElem), function(j) which(P[, j] == 1, useNames = FALSE) - 1)
+    ImSucc <- lapply(seq_len(nElem), function(i) which(P[i, ] == 1, useNames = FALSE) - 1)
 
-    ImSucc <- igraph::as_adj_list(igraph::graph_from_adjacency_matrix(P, "directed"), "out")
-    ImSucc <- lapply(ImSucc, function(x) as.vector(x) - 1)
-    # TREEOFIDEALS ----------------------------------------------------
-    if (verbose == TRUE) {
-        print("building tree of ideals")
+    report <- function(...) {
+        if (verbose) print(paste(...))
     }
+    report("building tree of ideals")
     tree <- treeOfIdeals(ImPred)
     nIdeals <- length(tree$label)
-    if (verbose == TRUE) {
-        print("tree of ideals built")
-    }
+    report("tree of ideals built")
     Ek <- lapply(0:(nElem - 1), function(x) {
         which(tree$label == x) - 1
     })
-    if (verbose == TRUE) {
-        print("building lattice of Ideals")
-    }
+    report("building lattice of Ideals")
     latofI <- LatticeOfIdeals(tree$child, tree$parent, Ek, nElem, nIdeals)
-
-    if (verbose == TRUE) {
-        print("lattice of ideals built")
-    }
+    report("lattice of ideals built")
     ideallist <- listingIdeals(ImSucc, nElem, nIdeals)
-
-    if (verbose == TRUE) {
-        print("ideals listed")
-    }
-
-    if (verbose == TRUE) {
-        print(paste("No of ideals:", nIdeals))
-        print("Calculating Rank Probabilities")
-    }
-
+    report("ideals listed")
+    report("No of ideals:", nIdeals)
+    report("Calculating Rank Probabilities")
     res <- rankprobs(latofI, ideallist, nElem, nIdeals)
-    if (verbose == TRUE) {
-        print(paste("No. of possible Rankings: ", res$linext))
-    }
-    res$rp <- res$rp[order(topo.order), ]
-    res$mrp <- res$mrp[order(topo.order), order(topo.order)]
+    report("No. of possible Rankings: ", res$linext)
 
-    ############################### END
-    expected <- res$rp %*% seq_len(nElem)
-    rank.spread <- rowSums((matrix(rep(seq_len(nElem), each = nElem), nElem, nElem) - c(expected))^2 * res$rp)
-    expected <- c(expected)
+    rp <- res$rp[order(topo.order), ]
+    mrp <- res$mrp[order(topo.order), order(topo.order)]
+    expected <- c(rp %*% seq_len(nElem))
+    rank.spread <- sqrt(rowSums(outer(expected, seq_len(nElem), function(e, r) (r - e)^2) * rp))
 
-    ###############################
     # Insert equivalent nodes again ----
-    rp_full <- res$rp[MSE, , drop = FALSE]
-    mrp_full <- res$mrp[MSE, MSE, drop = FALSE]
-    rank.spread_full <- rank.spread[MSE]
-    expected_full <- expand_expected_relative(t(res$mrp), MSE)
-    # add names
-    rownames(rp_full) <- rownames(mrp_full) <- colnames(mrp_full) <- rownames(P_full)
-    names(expected_full) <- names(rank.spread_full) <- rownames(P_full)
-    colnames(rp_full) <- seq_len(ncol(rp_full))
-
-    ###############################
-    res <- list(
+    out <- new_netrankr_full(
         lin.ext = res$linext,
         mse = MSE,
-        rank.prob = rp_full,
-        relative.rank = t(mrp_full),
-        expected.rank = expected_full,
-        rank.spread = sqrt(rank.spread_full),
+        rank.prob = rp[MSE, , drop = FALSE],
+        relative.rank = t(mrp[MSE, MSE, drop = FALSE]),
+        expected.rank = expand_expected_relative(t(mrp), MSE),
+        rank.spread = rank.spread[MSE],
+        node_names = node_names
+    )
+    if (!only.results) {
+        out$topo.order <- topo.order
+        out$tree <- tree
+        out$lattice <- latofI
+        out$ideals <- ideallist
+    }
+    out
+}
+
+# assembles a netrankr_full object and names its components after the nodes
+new_netrankr_full <- function(lin.ext, mse, rank.prob, relative.rank, expected.rank,
+                              rank.spread, node_names) {
+    dimnames(rank.prob) <- list(node_names, seq_len(ncol(rank.prob)))
+    dimnames(relative.rank) <- list(node_names, node_names)
+    names(expected.rank) <- names(rank.spread) <- node_names
+    res <- list(
+        lin.ext = lin.ext,
+        mse = mse,
+        rank.prob = rank.prob,
+        relative.rank = relative.rank,
+        expected.rank = expected.rank,
+        rank.spread = rank.spread,
         topo.order = NULL,
         tree = NULL,
         lattice = NULL,
         ideals = NULL
     )
-    if (!only.results) {
-        res$topo.order <- topo.order
-        res$tree <- tree
-        res$lattice <- latofI
-        res$ideals <- ideallist
-    }
     class(res) <- "netrankr_full"
     res
 }
