@@ -10,7 +10,7 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/schochastics/netrankr/blob/v2.0.0/inst/CITATION)
+[`inst/CITATION`](https://github.com/schochastics/netrankr/blob/main/inst/CITATION)
 
 Schoch, D., (2022). netrankr: An R package for total, partial, and
 probabilistic rankings in networks. Journal of Open Source Software,

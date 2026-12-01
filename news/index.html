@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">netrankr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">2.0.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -43,9 +43,25 @@
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/schochastics/netrankr/blob/v2.0.0/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/schochastics/netrankr/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="netrankr-development-version">netrankr (development version)<a class="anchor" aria-label="anchor" href="#netrankr-development-version"></a></h2>
+<div class="section level3">
+<h3 id="performance-development-version">Performance<a class="anchor" aria-label="anchor" href="#performance-development-version"></a></h3>
+<ul><li>
+<code>indirect_relations(type = "depend_netflow")</code> computes all pairwise maximum flows from n - 1 max flow computations (Gusfield’s equivalent flow tree) instead of one per pair, about 30x faster for n = 60.</li>
+<li>
+<code><a href="../reference/compare_ranks.html">compare_ranks()</a></code> classifies pairs in O(n log n) (Knight’s algorithm) instead of O(n^2).</li>
+<li>
+<code><a href="../reference/positional_dominance.html">positional_dominance()</a></code> stops comparing two rows at the first violation and no longer allocates temporary vectors per pair.</li>
+<li>
+<code><a href="../reference/majorization_gap.html">majorization_gap()</a></code> no longer builds a subgraph per component and computes corrected degrees in O(n log n).</li>
+<li>
+<code><a href="../reference/swan_combinatory.html">swan_combinatory()</a></code> computes the connectivity loss of a removal sequence with union-find in O(n + m) instead of rebuilding the graph after every removal.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="2.0.0" id="netrankr-200">netrankr 2.0.0<a class="anchor" aria-label="anchor" href="#netrankr-200"></a></h2><p class="text-muted">CRAN release: 2026-09-30</p>
 <p>This release fixes a large number of bugs found in a full code review. Several of them change numerical results for code that ran without errors before, hence the major version.</p>
