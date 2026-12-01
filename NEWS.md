@@ -1,3 +1,17 @@
+# netrankr (development version)
+
+## Performance
+
+* `indirect_relations(type = "depend_netflow")` computes all pairwise maximum flows from n - 1 max flow
+  computations (Gusfield's equivalent flow tree) instead of one per pair, about 30x faster for n = 60.
+* `compare_ranks()` classifies pairs in O(n log n) (Knight's algorithm) instead of O(n^2).
+* `positional_dominance()` stops comparing two rows at the first violation and no longer allocates
+  temporary vectors per pair.
+* `majorization_gap()` no longer builds a subgraph per component and computes corrected degrees in
+  O(n log n).
+* `swan_combinatory()` computes the connectivity loss of a removal sequence with union-find in O(n + m)
+  instead of rebuilding the graph after every removal.
+
 # netrankr 2.0.0
 
 This release fixes a large number of bugs found in a full code review. Several of them change

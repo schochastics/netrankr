@@ -46,6 +46,18 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// connectivityLoss
+NumericVector connectivityLoss(const std::vector<std::vector<int> >& adj, IntegerVector ord, double tot);
+RcppExport SEXP _netrankr_connectivityLoss(SEXP adjSEXP, SEXP ordSEXP, SEXP totSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< const std::vector<std::vector<int> >& >::type adj(adjSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type ord(ordSEXP);
+    Rcpp::traits::input_parameter< double >::type tot(totSEXP);
+    rcpp_result_gen = Rcpp::wrap(connectivityLoss(adj, ord, tot));
+    return rcpp_result_gen;
+END_RCPP
+}
 // dependCurFlow
 NumericMatrix dependCurFlow(NumericMatrix Tmat, IntegerMatrix el, int m, int n);
 RcppExport SEXP _netrankr_dependCurFlow(SEXP TmatSEXP, SEXP elSEXP, SEXP mSEXP, SEXP nSEXP) {
@@ -208,6 +220,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_netrankr_approx_glpom", (DL_FUNC) &_netrankr_approx_glpom, 1},
     {"_netrankr_approx_relative", (DL_FUNC) &_netrankr_approx_relative, 5},
     {"_netrankr_checkPairs", (DL_FUNC) &_netrankr_checkPairs, 2},
+    {"_netrankr_connectivityLoss", (DL_FUNC) &_netrankr_connectivityLoss, 3},
     {"_netrankr_dependCurFlow", (DL_FUNC) &_netrankr_dependCurFlow, 4},
     {"_netrankr_dependRspn", (DL_FUNC) &_netrankr_dependRspn, 5},
     {"_netrankr_dependency", (DL_FUNC) &_netrankr_dependency, 1},

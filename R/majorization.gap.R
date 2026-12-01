@@ -45,12 +45,9 @@ majorization_gap <- function(g, norm = TRUE) {
     if (!igraph::is_connected(g)) {
         warning("graph is not connected. Computing the gap for each component separately and returning the sum.")
     }
-    comps <- igraph::components(g)
-    gap <- 0
-    for (i in seq_len(comps$no)) {
-        g1 <- igraph::induced_subgraph(g, which(comps$membership == i))
-        gap <- gap + unit_transformations(igraph::degree(g1))
-    }
+    # all neighbours of a node lie in its component, so degrees need no subgraphs
+    deg_by_comp <- split(igraph::degree(g), igraph::components(g)$membership)
+    gap <- sum(vapply(deg_by_comp, unit_transformations, numeric(1)))
     if (norm) {
         m <- igraph::ecount(g)
         gap <- if (m == 0) 0 else gap / m
@@ -62,9 +59,11 @@ majorization_gap <- function(g, norm = TRUE) {
 unit_transformations <- function(deg) {
     n <- length(deg)
     deg.sorted <- sort(deg, decreasing = TRUE)
-    deg.cor <- vapply(seq_len(n), function(k) {
-        sum(deg.sorted[seq_len(k - 1)] >= (k - 1)) + sum(deg.sorted[seq_len(n) > k] >= k)
-    }, numeric(1))
+    k <- seq_len(n)
+    # number of degrees >= t; as deg.sorted is decreasing, these are its first n_geq(t) entries
+    n_geq <- function(t) n - findInterval(t, rev(deg.sorted), left.open = TRUE)
+    # corrected degree: #{j < k: d_j >= k - 1} + #{j > k: d_j >= k}
+    deg.cor <- pmin(k - 1, n_geq(k - 1)) + pmax(0, n_geq(k) - k)
     gap <- deg.cor - deg.sorted
     0.5 * sum(gap[gap >= 0])
 }
