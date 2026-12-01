@@ -24,8 +24,6 @@ paper.bib
 figures/
 ^data-raw$
 ^CRAN-SUBMISSION$
-^codecov\.yml$
-^\.covrignore$
 ^CITATION\.cff$
 ^install\.R$
 ^postBuild$
